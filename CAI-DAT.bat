@@ -31,12 +31,14 @@ if errorlevel 1 (
   goto loi
 )
 echo  [3/3] Dang tao loi tat...
-powershell -NoProfile -Command "foreach($k in 'Programs','Desktop'){$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath($k)+'\Nguyen Duc Mic Offline.lnk'); $s.TargetPath=$env:DICH+'\NguyenDucMicOffline.exe'; $s.Save()}" >nul 2>&1
+start "" /wait "%DICH%\NguyenDucMicOffline.exe" --loi-tat Programs DesktopDirectory Startup
+if errorlevel 1 echo  Chua tao duoc du loi tat, phan mem van dung duoc binh thuong.
 start "" "%DICH%\NguyenDucMicOffline.exe"
 echo.
 echo  CAI XONG! Nut micro co anh Nguyen Duc nam o goc phai man hinh.
 echo  Shift 2 lan: bat dau noi.   Shift 1 lan: dung, chu tu hien ra.
 echo  Mo lai: bam dup bieu tuong "Nguyen Duc Mic Offline" ngoai man hinh.
+echo  Tu lan sau, phan mem tu mo cung Windows.
 echo.
 pause
 exit /b 0

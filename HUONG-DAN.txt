@@ -21,7 +21,7 @@ CÁCH DÙNG
 - Nói xong bấm Shift 1 lần. Chữ tự hiện ra.
 - Bấm Esc để huỷ. Mỗi lần nói tối đa 5 phút.
 - Hay nghe sai một tên riêng? Chuột phải nút micro, chọn "Dạy từ", gõ: chữ sai -> chữ đúng.
-- Muốn tự mở cùng máy tính: chuột phải nút micro, chọn "Mở khi khởi động máy".
+- Phần mềm tự mở mỗi khi bật máy. Muốn tắt: chuột phải nút micro, bấm vào "Mở khi khởi động máy" để bỏ dấu tích.
 
 CẦN BIẾT
 - Chữ ra chưa có dấu chấm, dấu phẩy. Tên riêng chưa viết hoa. Số được viết bằng chữ (ba mươi).
@@ -32,5 +32,5 @@ KHI GẶP LỖI
 - Không nghe được tiếng: Cài đặt Windows > Quyền riêng tư > Micro > cho phép ứng dụng máy tính dùng micro.
 
 GỠ PHẦN MỀM
-- Chuột phải nút micro, chọn "Thoát". Xoá thư mục NguyenDucMicOffline trong %LOCALAPPDATA% và %APPDATA%,
+- Chuột phải nút micro, bỏ tích "Mở khi khởi động máy", rồi chọn "Thoát". Xoá thư mục NguyenDucMicOffline trong %LOCALAPPDATA% và %APPDATA%,
   rồi xoá biểu tượng ngoài màn hình.

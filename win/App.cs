@@ -91,6 +91,42 @@ namespace NguyenDucMic
         }
     }
 
+    // Tạo lối tắt (.lnk) bằng IShellLinkW: chạy được cả khi tên người dùng Windows có dấu (WScript.Shell thì không).
+    static class LoiTat
+    {
+        [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
+        [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
+        interface IShellLinkW
+        {
+            void GetPath(IntPtr f, int n, IntPtr d, uint c); void GetIDList(out IntPtr p); void SetIDList(IntPtr p);
+            void GetDescription(IntPtr s, int n); void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string s);
+            void GetWorkingDirectory(IntPtr s, int n); void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string s);
+            void GetArguments(IntPtr s, int n); void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string s);
+            void GetHotkey(out short k); void SetHotkey(short k); void GetShowCmd(out int c); void SetShowCmd(int c);
+            void GetIconLocation(IntPtr s, int n, out int i); void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string s, int i);
+            void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string s, uint r); void Resolve(IntPtr h, uint f);
+            void SetPath([MarshalAs(UnmanagedType.LPWStr)] string s);
+        }
+        public static void Tao(string lnk, string exe)
+        {
+            var l = (IShellLinkW)new ShellLink(); l.SetPath(exe); l.SetWorkingDirectory(Path.GetDirectoryName(exe));
+            ((System.Runtime.InteropServices.ComTypes.IPersistFile)l).Save(lnk, true);
+        }
+        // Bộ cài gọi: --loi-tat <tên thư mục đặc biệt>... Trả về số lối tắt không tạo được.
+        public static int TaoNhieu(string[] a, string ten)
+        {
+            int hong = 0; string thu = Environment.GetEnvironmentVariable("MIC_LOI_TAT");   // MIC_LOI_TAT: thư mục thay thế khi chạy thử
+            for (int i = 1; i < a.Length; i++)
+                try
+                {
+                    string d = thu != null ? Path.Combine(thu, a[i]) : Environment.GetFolderPath((Environment.SpecialFolder)Enum.Parse(typeof(Environment.SpecialFolder), a[i]));
+                    Directory.CreateDirectory(d); Tao(Path.Combine(d, ten), Application.ExecutablePath);
+                }
+                catch { hong++; }
+            return hong;
+        }
+    }
+
     static class Ve
     {
         public static readonly Color Xanh = Color.FromArgb(26, 115, 250), XanhDam = Color.FromArgb(13, 71, 191);
@@ -475,19 +511,16 @@ namespace NguyenDucMic
         }
         static string LnkKhoiDong { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), TEN_LNK); } }
 #if OFFLINE
-        const string TEN_LNK = "Nguyen Duc Mic Offline.lnk";
+        public const string TEN_LNK = "Nguyen Duc Mic Offline.lnk";
 #else
-        const string TEN_LNK = "Nguyen Duc Mic.lnk";
+        public const string TEN_LNK = "Nguyen Duc Mic.lnk";
 #endif
         void DoiKhoiDong()
         {
             try
             {
                 if (File.Exists(LnkKhoiDong)) { File.Delete(LnkKhoiDong); return; }
-                var t = Type.GetTypeFromProgID("WScript.Shell"); object sh = Activator.CreateInstance(t);
-                object lnk = t.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, sh, new object[] { LnkKhoiDong });
-                lnk.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, lnk, new object[] { Application.ExecutablePath });
-                lnk.GetType().InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, lnk, null);
+                LoiTat.Tao(LnkKhoiDong, Application.ExecutablePath);
             }
             catch (Exception e) { MessageBox.Show(e.Message, "Không đặt được"); }
         }
@@ -526,6 +559,7 @@ namespace NguyenDucMic
         [STAThread]
         static void Main(string[] args)
         {
+            if (args.Length > 1 && args[0] == "--loi-tat") { Environment.Exit(LoiTat.TaoNhieu(args, App.TEN_LNK)); return; }
             if (args.Length > 0 && args[0].StartsWith("--")) { DongLenh(args); return; }
             bool moi; var khoa = new Mutex(true, "NguyenDucMic-1-ban", out moi);   // chỉ chạy 1 bản
 #if OFFLINE

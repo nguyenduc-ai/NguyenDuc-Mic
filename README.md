@@ -29,7 +29,7 @@ Nếu Windows hiện bảng cảnh báo: bấm **Thông tin thêm** (More info),
 | Dừng, chữ tự hiện ra | Bấm **Shift 1 lần** |
 | Huỷ | Bấm **Esc** |
 | Dạy máy một từ hay nghe sai | Chuột phải nút micro › **Dạy từ** › gõ `chữ sai -> chữ đúng` |
-| Tự mở cùng máy tính | Chuột phải nút micro › **Mở khi khởi động máy** |
+| Tắt tự mở cùng Windows (mặc định bật) | Chuột phải nút micro › bỏ tích **Mở khi khởi động máy** |
 
 Mỗi lần nói tối đa 5 phút.
 
