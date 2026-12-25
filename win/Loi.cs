@@ -229,6 +229,12 @@ namespace NguyenDucMic
             ds.Add(Path.Combine(loc, "Microsoft\\WinGet\\Links\\codex.exe"));
             foreach (var p in (Env("PATH") ?? "").Split(Path.PathSeparator))
                 foreach (var ten in new[] { "codex.cmd", "codex.exe", "codex" }) { try { ds.Add(Path.Combine(p.Trim(), ten)); } catch { } }
+            try   // Codex đi kèm app của OpenAI: %LOCALAPPDATA%/OpenAI/Codex/bin/<mã bản>/codex.exe, lấy bản mới nhất
+            {
+                string goc = Path.Combine(loc, "OpenAI\\Codex\\bin");
+                if (Directory.Exists(goc)) ds.AddRange(new DirectoryInfo(goc).GetDirectories().Select(d => Path.Combine(d.FullName, "codex.exe")).Where(File.Exists).OrderByDescending(f => File.GetLastWriteTimeUtc(f)));
+            }
+            catch { }
             return ds.FirstOrDefault(p => { try { return File.Exists(p); } catch { return false; } });
         }
         public static ProcessStartInfo LenhCodex(string bin, string thamSo, bool an)
