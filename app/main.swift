@@ -49,12 +49,12 @@ final class MicView: NSView {
         if tt == .nghi { NSGradient(starting: XANH, ending: XANH_DAM)!.draw(in: tron, angle: -90) } else { mau.setFill(); tron.fill() }
         NSColor.white.withAlphaComponent(0.55).setStroke(); let v = NSBezierPath(ovalIn: o.insetBy(dx: 1, dy: 1)); v.lineWidth = 1.5; v.stroke()
         let ten = ["mic.fill", "stop.fill", "ellipsis", "checkmark", "exclamationmark", "exclamationmark"][[TT.nghi, .ghi, .chep, .xong, .loi, .thay].firstIndex(of: tt)!]
-        if let anh = ANH {   // ảnh chân dung + viền màu trạng thái + huy hiệu micro ở góc dưới phải
+        if let anh = ANH {   // ảnh chân dung + viền màu trạng thái + huy hiệu micro ở góc dưới trái
             NSColor.white.setFill(); NSBezierPath(ovalIn: o.insetBy(dx: 3.5, dy: 3.5)).fill()
             let h = o.insetBy(dx: 5, dy: 5)
             NSGraphicsContext.saveGraphicsState(); NSBezierPath(ovalIn: h).addClip()
             anh.draw(in: h, from: .zero, operation: .sourceOver, fraction: 1); NSGraphicsContext.restoreGraphicsState()
-            let hieu = NSRect(x: o.maxX - 25, y: o.minY, width: 25, height: 25)
+            let hieu = NSRect(x: o.minX, y: o.minY, width: 25, height: 25)
             NSColor.white.setFill(); NSBezierPath(ovalIn: hieu).fill()
             mau.setFill(); NSBezierPath(ovalIn: hieu.insetBy(dx: 2, dy: 2)).fill()
             veBieuTuong(ten, hieu, co: 12)

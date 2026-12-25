@@ -10,7 +10,7 @@ let img = NSImage(size: NSSize(width: s, height: s), flipped: false) { r in
     if let a = anh {
         NSGraphicsContext.saveGraphicsState(); NSBezierPath(roundedRect: o.insetBy(dx: 36, dy: 36), xRadius: 168, yRadius: 168).addClip()
         a.draw(in: o.insetBy(dx: 36, dy: 36), from: .zero, operation: .sourceOver, fraction: 1); NSGraphicsContext.restoreGraphicsState()
-        o2 = NSRect(x: o.maxX - 350, y: o.minY + 10, width: 340, height: 340); coMic = 170
+        o2 = NSRect(x: o.minX + 10, y: o.minY + 10, width: 340, height: 340); coMic = 170
         NSColor.white.setFill(); NSBezierPath(ovalIn: o2).fill()
         NSColor(calibratedRed: 0.10, green: 0.45, blue: 0.98, alpha: 1).setFill(); NSBezierPath(ovalIn: o2.insetBy(dx: 22, dy: 22)).fill()
     }
