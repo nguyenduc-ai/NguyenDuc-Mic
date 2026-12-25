@@ -133,7 +133,12 @@ namespace NguyenDucMic
     {
         public static Action<string> BaoFn = BaoMacDinh;
         static string Env(string k) { return Environment.GetEnvironmentVariable(k); }
-        public static string ThuMuc { get { return Env("MIC_DU_LIEU") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NguyenDucMic"); } }
+        public static string ThuMuc { get { return Env("MIC_DU_LIEU") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), TenThuMuc); } }
+#if OFFLINE
+        const string TenThuMuc = "NguyenDucMicOffline";
+#else
+        const string TenThuMuc = "NguyenDucMic";
+#endif
         public static string FSo { get { return Path.Combine(ThuMuc, "so-bai-hoc.json"); } }
         public static string FLuot { get { return Path.Combine(ThuMuc, "luot.jsonl"); } }
         public static string FTT { get { return Path.Combine(ThuMuc, "trang-thai.json"); } }
@@ -219,7 +224,11 @@ namespace NguyenDucMic
             var d = Json.Dict(tk); string a = Json.Chuoi(d, "access_token");
             return string.IsNullOrEmpty(a) ? null : new[] { a, Json.Chuoi(d, "account_id") };
         }
+#if OFFLINE
+        public static bool DaDangNhap { get { return true; } }   // bản offline không cần tài khoản
+#else
         public static bool DaDangNhap { get { return Token() != null; } }
+#endif
         public static string TimCodex()
         {
             var ds = new List<string>();
@@ -362,6 +371,15 @@ namespace NguyenDucMic
             Directory.CreateDirectory(ThuMuc);
             var t0 = DateTime.UtcNow; long kich = new FileInfo(wav).Length;
             var l = new Dictionary<string, object> { { "id", Guid.NewGuid().ToString() }, { "t", Iso() }, { "app", app ?? "" }, { "kb", kich / 1024 }, { "giay", Math.Max(0, kich - 44) / 32000 }, { "may", "windows" } };
+#if OFFLINE
+            string goc, duong = "may";
+            try { goc = MayNghe.Chep(wav); }
+            catch (Exception e)
+            {
+                l["ok"] = false; l["ms"] = (int)(DateTime.UtcNow - t0).TotalMilliseconds; l["loi"] = e.Message;
+                GhiLuot(l); DemLoi("chep", e.Message); return l;
+            }
+#else
             string goc, duong = "nhanh";
             try { goc = ChepNhanh(wav, true); DemLoi("nhanh", null); }
             catch (Exception e)
@@ -374,6 +392,7 @@ namespace NguyenDucMic
                     GhiLuot(l); DemLoi("chep", (string)l["loi"]); return l;
                 }
             }
+#endif
             var ds = DocSo(); var thay = new List<int>();
             string text = ApBai(goc, ds, thay);
             if (thay.Count > 0) { foreach (var b in ds) if (thay.Contains(b.Id)) b.Dem++; GhiSo(ds, false); }

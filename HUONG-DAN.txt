@@ -1,0 +1,36 @@
+﻿NGUYỄN ĐỨC MIC OFFLINE - NÓI LÀ RA CHỮ TIẾNG VIỆT
+Quà tặng từ Nguyễn Đức - Công Ty Triệu Đô 1 Người
+==================================================
+
+Không cần tài khoản. Không cần mạng. Giọng nói được xử lý ngay trên máy bạn.
+
+CẦN CÓ
+- Máy tính Windows 10 hoặc 11 bản 64-bit, có micro.
+- Ổ C còn trống khoảng 300 MB, RAM nên từ 4 GB.
+
+CÀI ĐẶT (làm 1 lần)
+1. Bấm chuột phải vào file ZIP, chọn "Extract All" (Giải nén tất cả).
+2. Mở thư mục vừa giải nén, bấm đúp file CAI-DAT.bat.
+   Nếu Windows hiện bảng cảnh báo: bấm "Thông tin thêm" (More info), rồi "Vẫn chạy" (Run anyway).
+   Windows hỏi vì phần mềm chưa có chữ ký số. Chỉ làm vậy với file nhận trực tiếp từ Nguyễn Đức.
+3. Hiện chữ "CAI XONG" là dùng được. Có thể xoá thư mục vừa giải nén.
+
+CÁCH DÙNG
+- Đặt con trỏ vào ô muốn gõ (Zalo, Word, Facebook...).
+- Bấm Shift 2 lần thật nhanh, rồi nói.
+- Nói xong bấm Shift 1 lần. Chữ tự hiện ra.
+- Bấm Esc để huỷ. Mỗi lần nói tối đa 5 phút.
+- Hay nghe sai một tên riêng? Chuột phải nút micro, chọn "Dạy từ", gõ: chữ sai -> chữ đúng.
+- Muốn tự mở cùng máy tính: chuột phải nút micro, chọn "Mở khi khởi động máy".
+
+CẦN BIẾT
+- Chữ ra chưa có dấu chấm, dấu phẩy. Tên riêng chưa viết hoa. Số được viết bằng chữ (ba mươi).
+- Tiếng Anh xen trong câu có thể nghe sai.
+
+KHI GẶP LỖI
+- Bấm Shift không lên: bấm đúp biểu tượng "Nguyen Duc Mic Offline" ngoài màn hình để mở lại.
+- Không nghe được tiếng: Cài đặt Windows > Quyền riêng tư > Micro > cho phép ứng dụng máy tính dùng micro.
+
+GỠ PHẦN MỀM
+- Chuột phải nút micro, chọn "Thoát". Xoá thư mục NguyenDucMicOffline trong %LOCALAPPDATA% và %APPDATA%,
+  rồi xoá biểu tượng ngoài màn hình.

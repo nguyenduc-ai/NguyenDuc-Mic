@@ -133,7 +133,7 @@ namespace NguyenDucMic
             }
         }
         public static Color Mau(TT t) { return t == TT.Ghi ? Color.FromArgb(235, 64, 52) : t == TT.Chep ? Color.FromArgb(245, 150, 30) : t == TT.Xong ? Color.FromArgb(46, 170, 90) : t == TT.Loi ? Color.FromArgb(220, 170, 20) : Xanh; }
-        // Nút tròn: ảnh chân dung + viền màu trạng thái + huy hiệu micro ở góc dưới phải.
+        // Nút tròn: ảnh chân dung + viền màu trạng thái + huy hiệu micro ở góc dưới trái.
         public static void Nut(Graphics g, RectangleF o, TT t)
         {
             float w = o.Width, v = w * 0.055f; Color mau = Mau(t);
@@ -145,7 +145,7 @@ namespace NguyenDucMic
             {
                 tb.TranslateTransform(hinh.X, hinh.Y); tb.ScaleTransform(hinh.Width / Anh.Width, hinh.Height / Anh.Height); g.FillEllipse(tb, hinh);
             }
-            float h = w * 0.36f; var hieu = new RectangleF(o.Right - h, o.Bottom - h, h, h);
+            float h = w * 0.36f; var hieu = new RectangleF(o.X, o.Bottom - h, h, h);
             g.FillEllipse(Brushes.White, hieu); var trong = RectangleF.Inflate(hieu, -w * 0.028f, -w * 0.028f);
             using (var b = new SolidBrush(mau)) g.FillEllipse(b, trong);
             KyHieu(g, trong, t);
@@ -221,26 +221,36 @@ namespace NguyenDucMic
     class CaiDat : Form
     {
         App app; Label[] nhan = new Label[2]; Button nutDN; System.Windows.Forms.Timer hen;
+#if OFFLINE
+        const string DONG2 = "Chạy ngay trên máy: không cần tài khoản, không cần mạng.";
+#else
+        const string DONG2 = "Làm 2 bước dưới đây (1 lần):";
+#endif
         public CaiDat(App a)
         {
-            app = a; Text = "Nguyễn Đức Mic — cài đặt lần đầu"; Size = new Size(560, 270); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
+            app = a; Text = "Nguyễn Đức Mic — cài đặt lần đầu"; Size = new Size(560, 294); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen; Font = new Font("Segoe UI", 10f); Icon = Ve.TaoIcon(32);
-            Controls.Add(new Label { Text = "Nói thành chữ ở bất kỳ ô nhập nào: bấm Shift 2 lần để bắt đầu nói, bấm Shift 1 lần để dừng — chữ tự điền vào chỗ con trỏ.\nLàm 2 bước dưới đây (1 lần):", Location = new Point(18, 14), Size = new Size(520, 48) });
-            nhan[0] = new Label { Location = new Point(18, 76), Size = new Size(360, 26) }; nutDN = new Button { Text = "Đăng nhập", Location = new Point(390, 72), Size = new Size(140, 32) };
+            Controls.Add(new Label { Text = "Nói thành chữ ở bất kỳ ô nhập nào: bấm Shift 2 lần để bắt đầu nói, bấm Shift 1 lần để dừng — chữ tự điền vào chỗ con trỏ.\n" + DONG2, Location = new Point(18, 14), Size = new Size(520, 66) });
+            nhan[0] = new Label { Location = new Point(18, 100), Size = new Size(360, 26) }; nutDN = new Button { Text = "Đăng nhập", Location = new Point(390, 96), Size = new Size(140, 32) };
             nutDN.Click += (s, e) => app.DangNhap();
-            nhan[1] = new Label { Location = new Point(18, 120), Size = new Size(360, 26) };
-            var nutMic = new Button { Text = "Mở Cài đặt", Location = new Point(390, 116), Size = new Size(140, 32) };
+            nhan[1] = new Label { Location = new Point(18, 144), Size = new Size(360, 26) };
+            var nutMic = new Button { Text = "Mở Cài đặt", Location = new Point(390, 140), Size = new Size(140, 32) };
             nutMic.Click += (s, e) => { try { Process.Start("ms-settings:privacy-microphone"); } catch { } };
-            var xong = new Button { Text = "Xong", Location = new Point(390, 176), Size = new Size(140, 32) }; xong.Click += (s, e) => Close();
-            Controls.Add(new Label { Text = "Quà tặng từ Nguyễn Đức · Công Ty Triệu Đô 1 Người", Location = new Point(18, 182), Size = new Size(365, 24), ForeColor = Ve.XanhDam, Font = new Font("Segoe UI", 9f) });
+            var xong = new Button { Text = "Xong", Location = new Point(390, 200), Size = new Size(140, 32) }; xong.Click += (s, e) => Close();
+            Controls.Add(new Label { Text = "Quà tặng từ Nguyễn Đức · Công Ty Triệu Đô 1 Người", Location = new Point(18, 206), Size = new Size(365, 24), ForeColor = Ve.XanhDam, Font = new Font("Segoe UI", 9f) });
             Controls.AddRange(new Control[] { nhan[0], nutDN, nhan[1], nutMic, xong });
             hen = new System.Windows.Forms.Timer { Interval = 1000 }; hen.Tick += (s, e) => CapNhat(); hen.Start(); CapNhat();
             FormClosed += (s, e) => hen.Stop();
         }
         void CapNhat()
         {
+#if OFFLINE
+            nutDN.Visible = false; nhan[0].Width = 510;
+            nhan[0].Text = MayNghe.LoiNap != null ? "❌ 1. " + MayNghe.LoiNap : MayNghe.SanSang ? "✅ 1. Bộ nghe tiếng Việt đã sẵn sàng" : "⏳ 1. Đang nạp bộ nghe tiếng Việt…";
+#else
             nhan[0].Text = (Loi.DaDangNhap ? "✅ " : "⬜ ") + "1. Đăng nhập tài khoản ChatGPT";
             nutDN.Text = Loi.DaDangNhap ? "Đăng nhập lại" : "Đăng nhập";
+#endif
             nhan[1].Text = (App.MicDaThu ? "✅ " : "⬜ ") + "2. Cho phép dùng Micro (nếu Windows chặn)";
         }
     }
@@ -272,7 +282,11 @@ namespace NguyenDucMic
             Loi.ThongBaoFn = s => ui.BeginInvoke((Action)(() => khay.ShowBalloonTip(6000, "Nguyễn Đức Mic", s, ToolTipIcon.Warning)));
             hookFn = XuLyPhim; hook = W.SetWindowsHookEx(W.WH_KEYBOARD_LL, hookFn, W.GetModuleHandle(null), 0);
             GhiChanDoan();
+#if OFFLINE
+            MayNghe.NapTruoc(); if (!MicDaThu) HienCaiDat();
+#else
             if (!Loi.DaDangNhap) HienCaiDat();
+#endif
         }
         void GhiChanDoan()
         {
@@ -451,13 +465,20 @@ namespace NguyenDucMic
             muc(hook == IntPtr.Zero ? "⚠️ Không nghe được phím Shift" : "Shift ×2 để nói, Shift ×1 để dừng", null, hook != IntPtr.Zero);
             muc("Hiện icon nổi", () => { var c = Loi.CauHinh(); bool h = !HienIcon; c["hien_icon"] = h; Loi.GhiJson(Loi.FCauHinh, c); if (h) icon.Show(); else icon.Hide(); }, HienIcon);
             muc("Mở khi khởi động máy", DoiKhoiDong, File.Exists(LnkKhoiDong));
+#if !OFFLINE
             muc(Loi.DaDangNhap ? "Đăng nhập ChatGPT lại…" : "⚠️ Đăng nhập ChatGPT…", DangNhap, false);
+#endif
             muc("Hướng dẫn & cài đặt…", HienCaiDat, false);
             menu.Items.Add(new ToolStripSeparator());
             muc("Quà tặng từ Nguyễn Đức · Công Ty Triệu Đô 1 Người", null, false);
             muc("Thoát Nguyễn Đức Mic", () => { khay.Visible = false; if (hook != IntPtr.Zero) W.UnhookWindowsHookEx(hook); ExitThread(); }, false);
         }
-        static string LnkKhoiDong { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Nguyen Duc Mic.lnk"); } }
+        static string LnkKhoiDong { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), TEN_LNK); } }
+#if OFFLINE
+        const string TEN_LNK = "Nguyen Duc Mic Offline.lnk";
+#else
+        const string TEN_LNK = "Nguyen Duc Mic.lnk";
+#endif
         void DoiKhoiDong()
         {
             try
@@ -492,8 +513,13 @@ namespace NguyenDucMic
         {
             var j = Loi.TrangThai(); object v;
             MessageBox.Show("Tổng lượt: " + Json.So(j, "tong_luot") + "\nThời gian trung bình: " + (j.TryGetValue("ms_tb", out v) ? (Convert.ToDouble(v) / 1000).ToString("0.0") + " giây" : "—")
-                + "\nĐi đường nhanh ChatGPT: " + (j.TryGetValue("ti_le_nhanh", out v) ? v + "%" : "—") + "\nBài học đang bật: " + j["bai_bat"] + "/" + j["bai_tong"]
-                + "\nHọc lần cuối: " + (j.TryGetValue("hoc_cuoi", out v) ? v : "chưa") + "\nĐăng nhập ChatGPT: " + (Loi.DaDangNhap ? "có" : "CHƯA") + "\nNhật ký: " + Loi.FLuot,
+#if OFFLINE
+                + "\nBộ nghe trên máy: " + (MayNghe.SanSang ? "sẵn sàng" : MayNghe.LoiNap ?? "đang nạp")
+#else
+                + "\nĐi đường nhanh ChatGPT: " + (j.TryGetValue("ti_le_nhanh", out v) ? v + "%" : "—") + "\nĐăng nhập ChatGPT: " + (Loi.DaDangNhap ? "có" : "CHƯA")
+#endif
+                + "\nBài học đang bật: " + j["bai_bat"] + "/" + j["bai_tong"]
+                + "\nHọc lần cuối: " + (j.TryGetValue("hoc_cuoi", out v) ? v : "chưa") + "\nNhật ký: " + Loi.FLuot,
                 "Nguyễn Đức Mic — vòng phản hồi");
         }
 
@@ -501,7 +527,12 @@ namespace NguyenDucMic
         static void Main(string[] args)
         {
             if (args.Length > 0 && args[0].StartsWith("--")) { DongLenh(args); return; }
-            bool moi; var khoa = new Mutex(true, "NguyenDucMic-1-ban", out moi); if (!moi) return;   // chỉ chạy 1 bản
+            bool moi; var khoa = new Mutex(true, "NguyenDucMic-1-ban", out moi);   // chỉ chạy 1 bản
+#if OFFLINE
+            if (!moi) { MessageBox.Show("Nguyễn Đức Mic đang chạy rồi. Tìm nút micro có ảnh ở góc phải màn hình hoặc cạnh đồng hồ.", "Nguyễn Đức Mic"); return; }
+#else
+            if (!moi) return;
+#endif
             try { W.SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new App()); GC.KeepAlive(khoa);

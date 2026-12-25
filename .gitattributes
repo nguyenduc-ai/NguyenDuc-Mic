@@ -4,3 +4,9 @@
 *.swift text eol=lf
 *.md text eol=lf
 *.ico binary
+*.onnx binary
+*.dll binary
+*.png binary
+win/mo-hinh/tokens.txt -text
+HUONG-DAN.txt text eol=crlf
+GIAY-PHEP.txt text eol=crlf
