@@ -6,7 +6,8 @@ import AppKit
 import AVFoundation
 import Carbon.HIToolbox
 
-let CO = CGFloat(56)
+let CO = CGFloat(68)
+let ANH: NSImage? = Bundle.main.url(forResource: "anh-dai-dien", withExtension: "png").flatMap { NSImage(contentsOf: $0) }   // ảnh chân dung; thiếu thì vẽ micro như cũ
 let XANH = NSColor(calibratedRed: 0.10, green: 0.45, blue: 0.98, alpha: 1)
 let XANH_DAM = NSColor(calibratedRed: 0.05, green: 0.28, blue: 0.75, alpha: 1)
 let DAU_APP: Int64 = 0x4D49_4343   // đánh dấu phím do app tự gửi lại, để không bắt lại chính nó
@@ -47,7 +48,17 @@ final class MicView: NSView {
         let tron = NSBezierPath(ovalIn: o)
         if tt == .nghi { NSGradient(starting: XANH, ending: XANH_DAM)!.draw(in: tron, angle: -90) } else { mau.setFill(); tron.fill() }
         NSColor.white.withAlphaComponent(0.55).setStroke(); let v = NSBezierPath(ovalIn: o.insetBy(dx: 1, dy: 1)); v.lineWidth = 1.5; v.stroke()
-        veBieuTuong(["mic.fill", "stop.fill", "ellipsis", "checkmark", "exclamationmark", "exclamationmark"][[TT.nghi, .ghi, .chep, .xong, .loi, .thay].firstIndex(of: tt)!], o, co: 24)
+        let ten = ["mic.fill", "stop.fill", "ellipsis", "checkmark", "exclamationmark", "exclamationmark"][[TT.nghi, .ghi, .chep, .xong, .loi, .thay].firstIndex(of: tt)!]
+        if let anh = ANH {   // ảnh chân dung + viền màu trạng thái + huy hiệu micro ở góc dưới phải
+            NSColor.white.setFill(); NSBezierPath(ovalIn: o.insetBy(dx: 3.5, dy: 3.5)).fill()
+            let h = o.insetBy(dx: 5, dy: 5)
+            NSGraphicsContext.saveGraphicsState(); NSBezierPath(ovalIn: h).addClip()
+            anh.draw(in: h, from: .zero, operation: .sourceOver, fraction: 1); NSGraphicsContext.restoreGraphicsState()
+            let hieu = NSRect(x: o.maxX - 25, y: o.minY, width: 25, height: 25)
+            NSColor.white.setFill(); NSBezierPath(ovalIn: hieu).fill()
+            mau.setFill(); NSBezierPath(ovalIn: hieu.insetBy(dx: 2, dy: 2)).fill()
+            veBieuTuong(ten, hieu, co: 12)
+        } else { veBieuTuong(ten, o, co: 24) }
         if !nhan.isEmpty {
             let s = NSAttributedString(string: nhan, attributes: [.font: NSFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: NSColor.white]), sz = s.size()
             let k = NSRect(x: (bounds.width - sz.width) / 2 - 6, y: 2, width: sz.width + 12, height: sz.height + 4)

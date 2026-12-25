@@ -12,7 +12,8 @@ rm -rf build && mkdir -p "$B/Contents/MacOS" "$B/Contents/Resources" build/icon.
 echo "→ Build app…"
 # Phải ghi rõ -target: để trống thì swiftc có bản tự đòi macOS mới hơn máy (28 trên máy 27) -> Finder chặn không cho mở app (lỗi -10825).
 swiftc -O -target "$(uname -m)-apple-macosx13.0" -o "$B/Contents/MacOS/NguyenDucMic" app/Loi.swift app/Phim.swift app/ChonPhim.swift app/main.swift
-swiftc -o build/mkicon app/icon.swift && build/mkicon build/icon-1024.png
+swiftc -o build/mkicon app/icon.swift && build/mkicon build/icon-1024.png anh-dai-dien.png
+cp anh-dai-dien.png "$B/Contents/Resources/anh-dai-dien.png"
 for z in 16 32 128 256 512; do
   sips -z $z $z build/icon-1024.png --out build/icon.iconset/icon_${z}x${z}.png >/dev/null
   sips -z $((z*2)) $((z*2)) build/icon-1024.png --out build/icon.iconset/icon_${z}x${z}@2x.png >/dev/null
@@ -28,8 +29,8 @@ cat > "$B/Contents/Info.plist" <<PL
 <key>CFBundleExecutable</key><string>NguyenDucMic</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.6</string>
-<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleShortVersionString</key><string>2.7</string>
+<key>CFBundleVersion</key><string>11</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSMicrophoneUsageDescription</key><string>Ghi giọng nói của bạn để chép thành chữ và điền vào chỗ con trỏ.</string>

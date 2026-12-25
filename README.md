@@ -6,6 +6,8 @@
 
 Tải xong giải nén, rồi làm theo phần cài đặt cho **Windows** hoặc **macOS** bên dưới.
 
+![Nút micro Nguyễn Đức](docs/nut-mic.png)
+
 ---
 
 Nói thành chữ ở **bất kỳ ô nhập nào** trên **macOS và Windows** (Zalo, Chrome, Word, Messenger, ô chat AI…).
@@ -124,5 +126,6 @@ bash tests/thu-that.sh       # thử THẬT 16 lượt tiếng Việt cho cả 2
 ## Cấu trúc mã
 
 - `app/` — bản macOS (Swift): `Loi.swift` lõi (chép lời, sổ, nhật ký), `Phim.swift` phím để nói (luật nhận/từ chối, bộ nhận phím, số đo), `ChonPhim.swift` cửa sổ chọn phím, `main.swift` giao diện, `icon.swift` vẽ icon.
+- `anh-dai-dien.png` — ảnh chân dung trên nút micro (vuông 512×512). Muốn đổi ảnh: thay tệp này rồi chạy lại bộ cài.
 - `win/` — bản Windows (C# 5, .NET Framework 4): `Loi.cs` lõi tương ứng, `App.cs` giao diện, `cai-dat.bat`. Bản này chưa có phần chọn bộ máy và đổi phím.
 - `tests/` — test macOS: `swift/` lõi + phím, `cua-so/` cửa sổ chọn phím (không hiện lên màn hình).

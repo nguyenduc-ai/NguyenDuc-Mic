@@ -13,7 +13,7 @@ if not exist "%CSC%" (
 if not exist "%DICH%" mkdir "%DICH%"
 taskkill /im NguyenDucMic.exe /f >nul 2>&1
 echo Dang bien dich Nguyen Duc Mic...
-"%CSC%" /nologo /target:winexe /optimize+ /codepage:65001 /out:"%DICH%\NguyenDucMic.exe" /win32icon:"%NGUON%mic.ico" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll /r:System.Core.dll "%NGUON%Loi.cs" "%NGUON%App.cs"
+"%CSC%" /nologo /target:winexe /optimize+ /codepage:65001 /out:"%DICH%\NguyenDucMic.exe" /win32icon:"%NGUON%mic.ico" /res:"%NGUON%..\anh-dai-dien.png",anh-dai-dien.png /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll /r:System.Core.dll "%NGUON%Loi.cs" "%NGUON%App.cs"
 if errorlevel 1 (
   echo.
   echo BIEN DICH LOI. Chup man hinh nay gui nguoi ho tro.

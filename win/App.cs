@@ -34,6 +34,14 @@ namespace NguyenDucMic
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
         [StructLayout(LayoutKind.Sequential)] public struct GUITHREADINFO { public int cbSize, flags; public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret; public RECT rcCaret; }
         [StructLayout(LayoutKind.Sequential)] public struct KBDLLHOOKSTRUCT { public uint vkCode, scanCode, flags, time; public UIntPtr extra; }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] public struct BLENDFUNCTION { public byte Op, Flags, Alpha, Format; }
+        [DllImport("user32.dll")] public static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dcMan, IntPtr viTri, ref POINT co, IntPtr dc, ref POINT goc, int mau, ref BLENDFUNCTION b, int co2);
+        [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h);
+        [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
+        [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] public static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+        [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr o);
         public const int WH_KEYBOARD_LL = 13, WM_KEYDOWN = 0x100, WM_KEYUP = 0x101, WM_SYSKEYDOWN = 0x104, WM_SYSKEYUP = 0x105;
         public const uint LLKHF_INJECTED = 0x10, KEYUP = 2;
         public static readonly UIntPtr DAU_APP = new UIntPtr(0x4D494343);
@@ -45,12 +53,41 @@ namespace NguyenDucMic
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams
         {
-            get { var c = base.CreateParams; c.ExStyle |= 0x08000000 | 0x80 | 0x8; return c; }   // NOACTIVATE | TOOLWINDOW | TOPMOST
+            get { var c = base.CreateParams; c.ExStyle |= 0x08000000 | 0x80 | 0x8 | 0x80000; return c; }   // NOACTIVATE | TOOLWINDOW | TOPMOST | LAYERED
         }
         public KhongLayConTro()
         {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
-            DoubleBuffered = true; BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = Color.FromArgb(1, 2, 3);   // viền khử răng cưa hoà vào màu tối, không ánh hồng
+        }
+        // Vẽ bằng UpdateLayeredWindow: trong suốt theo từng điểm ảnh nên viền mịn, không răng cưa.
+        bool choVe;
+        protected virtual void VeNoiDung(Graphics g) { }
+        public new void Invalidate()   // gộp các lần gọi liền nhau thành 1 lần vẽ
+        {
+            if (choVe || !IsHandleCreated || IsDisposed) return;
+            choVe = true; BeginInvoke((Action)(() => { choVe = false; VeLai(); }));
+        }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) VeLai(); }
+        void VeLai()
+        {
+            if (!IsHandleCreated || IsDisposed || Width < 1 || Height < 1) return;
+            using (var bm = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (var g = Graphics.FromImage(bm))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; VeNoiDung(g);
+                }
+                IntPtr man = W.GetDC(IntPtr.Zero), dc = W.CreateCompatibleDC(man), hb = IntPtr.Zero, cu = IntPtr.Zero;
+                try
+                {
+                    hb = bm.GetHbitmap(Color.FromArgb(0)); cu = W.SelectObject(dc, hb);
+                    var co = new W.POINT { X = Width, Y = Height }; var goc = new W.POINT();
+                    var tron = new W.BLENDFUNCTION { Op = 0, Flags = 0, Alpha = 255, Format = 1 };
+                    W.UpdateLayeredWindow(Handle, man, IntPtr.Zero, ref co, dc, ref goc, 0, ref tron, 2);
+                }
+                finally { if (cu != IntPtr.Zero) W.SelectObject(dc, cu); if (hb != IntPtr.Zero) W.DeleteObject(hb); W.DeleteDC(dc); W.ReleaseDC(IntPtr.Zero, man); }
+            }
         }
     }
 
@@ -73,14 +110,53 @@ namespace NguyenDucMic
             p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
             p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90); p.CloseFigure(); return p;
         }
+        // Ảnh chân dung nhúng trong exe (cai-dat.bat: /res anh-dai-dien.png). Thiếu ảnh thì vẽ micro như cũ.
+        static Image anh; static bool daDoc;
+        static Image Anh
+        {
+            get
+            {
+                if (!daDoc) { daDoc = true; try { using (var st = typeof(Ve).Assembly.GetManifestResourceStream("anh-dai-dien.png")) if (st != null) using (var a = Image.FromStream(st)) anh = new Bitmap(a, 256, 256); } catch { } }
+                return anh;
+            }
+        }
+        static void KyHieu(Graphics g, RectangleF o, TT t)
+        {
+            float w = o.Width;
+            if (t == TT.Chep) { for (int i = -1; i <= 1; i++) g.FillEllipse(Brushes.White, o.X + w * (0.5f + 0.22f * i) - w * 0.07f, o.Y + w * 0.43f, w * 0.14f, w * 0.14f); return; }
+            using (var but = new Pen(Color.White, w * 0.11f))
+            {
+                but.StartCap = but.EndCap = LineCap.Round; but.LineJoin = LineJoin.Round;
+                if (t == TT.Xong) g.DrawLines(but, new[] { new PointF(o.X + w * 0.29f, o.Y + w * 0.52f), new PointF(o.X + w * 0.44f, o.Y + w * 0.67f), new PointF(o.X + w * 0.72f, o.Y + w * 0.36f) });
+                else if (t == TT.Loi) { g.DrawLine(but, o.X + w * 0.5f, o.Y + w * 0.25f, o.X + w * 0.5f, o.Y + w * 0.55f); g.FillEllipse(Brushes.White, o.X + w * 0.43f, o.Y + w * 0.69f, w * 0.14f, w * 0.14f); }
+                else Mic(g, o, Color.White);
+            }
+        }
+        public static Color Mau(TT t) { return t == TT.Ghi ? Color.FromArgb(235, 64, 52) : t == TT.Chep ? Color.FromArgb(245, 150, 30) : t == TT.Xong ? Color.FromArgb(46, 170, 90) : t == TT.Loi ? Color.FromArgb(220, 170, 20) : Xanh; }
+        // Nút tròn: ảnh chân dung + viền màu trạng thái + huy hiệu micro ở góc dưới phải.
+        public static void Nut(Graphics g, RectangleF o, TT t)
+        {
+            float w = o.Width, v = w * 0.055f; Color mau = Mau(t);
+            using (var b = new LinearGradientBrush(o, mau, t == TT.Nghi ? XanhDam : mau, 90f)) g.FillEllipse(b, o);
+            if (Anh == null) { KyHieu(g, o, t); return; }
+            var trang = RectangleF.Inflate(o, -v, -v); g.FillEllipse(Brushes.White, trang);
+            var hinh = RectangleF.Inflate(trang, -w * 0.022f, -w * 0.022f);
+            using (var tb = new TextureBrush(Anh, WrapMode.Clamp))   // tô bằng ảnh (không cắt vùng) để mép ảnh mịn
+            {
+                tb.TranslateTransform(hinh.X, hinh.Y); tb.ScaleTransform(hinh.Width / Anh.Width, hinh.Height / Anh.Height); g.FillEllipse(tb, hinh);
+            }
+            float h = w * 0.36f; var hieu = new RectangleF(o.Right - h, o.Bottom - h, h, h);
+            g.FillEllipse(Brushes.White, hieu); var trong = RectangleF.Inflate(hieu, -w * 0.028f, -w * 0.028f);
+            using (var b = new SolidBrush(mau)) g.FillEllipse(b, trong);
+            KyHieu(g, trong, t);
+        }
         public static Icon TaoIcon(int co)
         {
             var bm = new Bitmap(co, co);
             using (var g = Graphics.FromImage(bm))
             {
-                g.SmoothingMode = SmoothingMode.AntiAlias; var r = new RectangleF(1, 1, co - 2, co - 2);
-                using (var b = new LinearGradientBrush(r, Xanh, XanhDam, 90f)) g.FillEllipse(b, r);
-                Mic(g, r, Color.White);
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                Nut(g, new RectangleF(0, 0, co, co), TT.Nghi);
             }
             return Icon.FromHandle(bm.GetHicon());
         }
@@ -93,21 +169,20 @@ namespace NguyenDucMic
         public TT TrangThai = TT.Nghi; public string Nhan = ""; public float Nhip;
         public Action Bam; public ContextMenuStrip Menu;
         Point dau; bool keo, nhan;
-        public IconNoi() { Size = new Size(120, 92); }
-        protected override void OnPaint(PaintEventArgs e)
+        const float NUT = 68; readonly float tiLe;   // tiLe: theo độ phóng màn hình (125%, 150%…)
+        public IconNoi() { using (var g = Graphics.FromHwnd(IntPtr.Zero)) tiLe = g.DpiX / 96f; Size = new Size((int)(150 * tiLe), (int)(108 * tiLe)); }
+        protected override void VeNoiDung(Graphics g)
         {
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            var o = new RectangleF((Width - 56) / 2f, 4, 56, 56);
-            Color mau = TrangThai == TT.Ghi ? Color.FromArgb(235, 64, 52) : TrangThai == TT.Chep ? Color.FromArgb(245, 150, 30) : TrangThai == TT.Xong ? Color.FromArgb(46, 170, 90) : TrangThai == TT.Loi ? Color.FromArgb(220, 170, 20) : Ve.Xanh;
-            if (TrangThai == TT.Ghi) { float d = 3 + 4 * Nhip; using (var b = new SolidBrush(Color.FromArgb(90, mau))) g.FillEllipse(b, o.X - d, o.Y - d, o.Width + 2 * d, o.Height + 2 * d); }
-            if (TrangThai == TT.Nghi) using (var b = new LinearGradientBrush(o, Ve.Xanh, Ve.XanhDam, 90f)) g.FillEllipse(b, o);
-            else using (var b = new SolidBrush(mau)) g.FillEllipse(b, o);
-            Ve.Mic(g, o, Color.White);
+            g.ScaleTransform(tiLe, tiLe); float rong = Width / tiLe;
+            var o = new RectangleF((rong - NUT) / 2f, 8, NUT, NUT);
+            if (TrangThai == TT.Ghi) { float d = 2 + 5 * Nhip; using (var b = new SolidBrush(Color.FromArgb(90, Ve.Mau(TT.Ghi)))) g.FillEllipse(b, o.X - d, o.Y - d, o.Width + 2 * d, o.Height + 2 * d); }
+            else for (int i = 3; i >= 1; i--) using (var b = new SolidBrush(Color.FromArgb(16, 0, 0, 0))) g.FillEllipse(b, o.X - i, o.Y - i + 2, o.Width + 2 * i, o.Height + 2 * i);   // bóng đổ nhẹ
+            Ve.Nut(g, o, TrangThai);
             if (Nhan.Length > 0)
-                using (var f = new Font("Segoe UI", 8f, FontStyle.Bold))
+                using (var f = new Font("Segoe UI", 11f, FontStyle.Bold, GraphicsUnit.Pixel))
                 {
-                    var sz = g.MeasureString(Nhan, f); var k = new RectangleF((Width - sz.Width) / 2 - 5, 66, sz.Width + 10, sz.Height + 2);
-                    using (var p = Ve.BoTron(k, 7)) using (var b = new SolidBrush(Color.FromArgb(40, 40, 40))) g.FillPath(b, p);
+                    var sz = g.MeasureString(Nhan, f); var k = new RectangleF((rong - sz.Width) / 2 - 5, 86, sz.Width + 10, sz.Height + 2);
+                    using (var p = Ve.BoTron(k, 7)) using (var b = new SolidBrush(Color.FromArgb(225, 30, 30, 30))) g.FillPath(b, p);
                     g.DrawString(Nhan, f, Brushes.White, k.X + 5, k.Y + 1);
                 }
         }
@@ -131,9 +206,8 @@ namespace NguyenDucMic
     {
         public TT TrangThai = TT.Ghi; public string Chu = ""; public float Nhip = 0.5f;
         public Pill() { Size = new Size(220, 34); }
-        protected override void OnPaint(PaintEventArgs e)
+        protected override void VeNoiDung(Graphics g)
         {
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             Color mau = TrangThai == TT.Chep ? Color.FromArgb(245, 150, 30) : TrangThai == TT.Xong ? Color.FromArgb(46, 170, 90) : TrangThai == TT.Loi ? Color.FromArgb(220, 60, 50) : Ve.Xanh;
             var k = new RectangleF(1, 1, Width - 2, Height - 2);
             using (var p = Ve.BoTron(k, k.Height / 2)) using (var b = new SolidBrush(mau)) g.FillPath(b, p);
@@ -188,9 +262,9 @@ namespace NguyenDucMic
             MicDaThu = File.Exists(Loi.FLuot);
             menu = new ContextMenuStrip(); menu.Opening += (s, e) => { e.Cancel = false; TaoMenu(); };
             icon = new IconNoi { Bam = BatTat, Menu = menu };
-            var man = Screen.PrimaryScreen.WorkingArea; var vt = new Point(man.Right - 140, man.Bottom - 200);
+            var man = Screen.PrimaryScreen.WorkingArea; var vt = new Point(man.Right - icon.Width - 20, man.Bottom - icon.Height - 100);
             try { var p = File.ReadAllText(FViTri).Split(','); vt = new Point(int.Parse(p[0]), int.Parse(p[1])); } catch { }
-            if (!Screen.AllScreens.Any(sc => sc.WorkingArea.Contains(vt))) vt = new Point(man.Right - 140, man.Bottom - 200);
+            if (!Screen.AllScreens.Any(sc => sc.WorkingArea.Contains(vt))) vt = new Point(man.Right - icon.Width - 20, man.Bottom - icon.Height - 100);
             icon.Location = vt; if (HienIcon) icon.Show();
             pill = new Pill();
             khay = new NotifyIcon { Icon = Ve.TaoIcon(32), Text = "Nguyễn Đức Mic — Shift ×2 để nói", ContextMenuStrip = menu, Visible = true };
